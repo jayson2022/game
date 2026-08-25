@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>恐龍大冒險：動態算術劇場</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #134e5e 0%, #71b280 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            font-family: "Microsoft JhengHei", sans-serif;
+            color: #fff;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        header {
+            width: 100%;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .title {
+            font-size: 1.6rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 1.2rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+        }
+
+        .stage {
+            position: relative;
+            width: 90%;
+            max-width: 750px;
+            height: 280px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 3px solid rgba(255, 255, 255, 0.4);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .narrator-box {
+            position: absolute;
+            top: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 25px;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            color: #ffeb3b;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .objects-container {
+            display: flex;
+            gap: 12px;
+            font-size: 45px;
+            align-items: center;
+        }
+
+        @keyframes slowPopIn {
+            0% { transform: scale(0) translateY(80px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .food-item {
+            animation: slowPopIn 1.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        @keyframes slowFlyAway {
+            0% { transform: scale(1) translateY(0); opacity: 1; }
+            100% { transform: scale(0) translateY(-120px) rotate(90deg); opacity: 0; }
+        }
+
+        .fly-out {
+            animation: slowFlyAway 1.5s ease forwards;
+        }
+
+        .dino-stage {
+            font-size: 90px;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.4));
+        }
+
+        .settings-box {
+            background: rgba(0, 0, 0, 0.45);
+            border: 3px dashed #f6d365;
+            border-radius: 20px;
+            padding: 20px 30px;
+            width: 90%;
+            max-width: 650px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            margin-bottom: 10px;
+        }
+
+        .settings-box h3 {
+            margin-top: 0;
+            color: #ffeb3b;
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+        }
+
+        .setting-row {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            font-size: 1.1rem;
+        }
+
+        .setting-row input {
+            padding: 8px 12px;
+            font-size: 1.1rem;
+            width: 80px;
+            border-radius: 8px;
+            border: none;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .dino-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .dino-option {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 10px 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dino-emoji {
+            font-size: 32px;
+        }
+
+        .dino-name {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .dino-option:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .dino-option.selected {
+            border-color: #ffeb3b;
+            background: rgba(246, 211, 101, 0.35);
+            transform: scale(1.1);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            width: 90%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            border: none;
+            color: #333;
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 18px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-4px);
+            filter: brightness(1.1);
+        }
+
+        .start-game-btn {
+            background: linear-gradient(135deg, #84fab0 100%, #8fd3f4 0%);
+            color: #222;
+            width: 100%;
+            margin-top: 10px;
+            font-size: 1.3rem;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: 0.2s;
+        }
+
+        .start-game-btn:hover {
+            transform: scale(1.02);
+            filter: brightness(1.1);
+        }
+
+        .feedback-bar {
+            font-size: 1.3rem;
+            height: 30px;
+            font-weight: bold;
+            color: #a8ffb2;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="title"><span id="header-dino">🦖</span> 動態算術劇場 (<span id="selected-name-tag">暴龍</span>)</div>
+        <div class="stats">
+            <div>⭐ 積分: <span id="score">0</span></div>
+            <div>🏆 進度: 第 <span id="current-q">1</span> / <span id="total-q">5</span> 題</div>
+        </div>
+    </header>
+
+    <div class="stage">
+        <div class="narrator-box" id="narrator">🎬 歡迎來到恐龍算術劇場！</div>
+        <div style="display: flex; align-items: center; gap: 20px; margin-top: 30px;">
+            <div class="dino-stage" id="current-dino-display">🦖</div>
+            <div class="objects-container" id="visual-stage"></div>
+        </div>
+    </div>
+
+    <div class="feedback-bar" id="feedback">請在下方設定遊戲並挑選你的夥伴！</div>
+
+    <!-- 設定框框 -->
+    <div class="settings-box" id="settings-panel">
+        <h3>⚙️ 遊戲冒險設定</h3>
+        <div class="setting-row">
+            <label for="question-input">挑戰題數：</label>
+            <input type="number" id="question-input" value="5" min="1" max="20">
+        </div>
+        <div class="setting-row" style="flex-direction: column; gap: 8px;">
+            <span>請選擇你的夥伴：</span>
+            <div class="dino-grid" id="dino-selection-grid">
+                <div class="dino-option selected" onclick="selectDino('🦖', '暴龍', this)">
+                    <div class="dino-emoji">🦖</div>
+                    <div class="dino-name">暴龍</div>
+                </div>
+                <div class="dino-option" onclick="selectDino('🦕', '雷龍', this)">
+                    <div class="dino-emoji">🦕</div>
+                    <div class="dino-name">雷龍</div>
+                </div>
+                <div class="dino-option" onclick="selectDino('🐊', '鱷魚', this)">
+                    <div class="dino-emoji">🐊</div>
+                    <div class="dino-name">鱷魚</div>
+                </div>
+            </div>
+        </div>
+        <button class="start-game-btn" onclick="startGame()">開始冒險 🚀</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let currentQuestion = 1;
+        let totalQuestions = 5;
+        let correctAnswer = 0;
+        let isAnsweringLocked = true;
+        let selectedDinoIcon = '🦖';
+        let selectedDinoName = '暴龍';
+
+        const narrator = document.getElementById('narrator');
+        const visualStage = document.getElementById('visual-stage');
+        const settingsPanel = document.getElementById('settings-panel');
+        const scoreSpan = document.getElementById('score');
+        const currentQSpan = document.getElementById('current-q');
+        const totalQSpan = document.getElementById('total-q');
+        const feedback = document.getElementById('feedback');
+        const currentDinoDisplay = document.getElementById('current-dino-display');
+        const headerDino = document.getElementById('header-dino');
+        const selectedNameTag = document.getElementById('selected-name-tag');
+
+        function selectDino(icon, name, element) {
+            document.querySelectorAll('.dino-option').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            selectedDinoIcon = icon;
+            selectedDinoName = name;
+            
+            currentDinoDisplay.innerText = icon;
+            headerDino.innerText = icon;
+            selectedNameTag.innerText = name;
+            narrator.innerText = `✨ 你選擇了【${name}】！準備好要挑戰囉！`;
+        }
+
+        function startGame() {
+            let inputVal = parseInt(document.getElementById('question-input').value);
+            if (isNaN(inputVal) || inputVal <= 0) {
+                totalQuestions = 5;
+            } else {
+                totalQuestions = inputVal;
+            }
+
+            score = 0;
+            currentQuestion = 1;
+            scoreSpan.innerText = score;
+            totalQSpan.innerText = totalQuestions;
+
+            settingsPanel.style.display = 'none';
+
+            let existingGrid = document.getElementById('dynamic-options-grid');
+            if (!existingGrid) {
+                let gridDiv = document.createElement('div');
+                gridDiv.id = 'dynamic-options-grid';
+                gridDiv.className = 'options-grid';
+                document.body.appendChild(gridDiv);
+            }
+
+            nextScene();
+        }
+
+        function nextScene() {
+            const optionsContainer = document.getElementById('dynamic-options-grid');
+
+            if (currentQuestion > totalQuestions) {
+                narrator.innerText = `🏆 太棒了！與 ${selectedDinoName} 一起完成了全部 ${totalQuestions} 題挑戰！`;
+                visualStage.innerHTML = "🎉";
+                currentQSpan.innerText = totalQuestions;
+                feedback.innerText = `總得分：${score} 分`;
+                settingsPanel.style.display = 'block'; 
+                optionsContainer.innerHTML = "";
+                isAnsweringLocked = true;
+                return;
+            }
+
+            currentQSpan.innerText = currentQuestion;
+            optionsContainer.innerHTML = ""; 
+            visualStage.innerHTML = "";
+            isAnsweringLocked = true;
+
+            let isAddition = Math.random() >= 0.5; 
+
+            if (isAddition) {
+                let baseCount = Math.floor(Math.random() * 4) + 1; 
+                let addCount = Math.floor(Math.random() * 4) + 1; 
+                correctAnswer = baseCount + addCount;
+
+                narrator.innerText = `🎬 動畫：${selectedDinoName} 本來有 ${baseCount} 塊肉...`;
+
+                for (let i = 0; i < baseCount; i++) {
+                    let span = document.createElement('span');
+                    span.className = 'food-item';
+                    span.innerText = '🥩';
+                    visualStage.appendChild(span);
+                }
+
+                setTimeout(() => {
+                    narrator.innerText = `🎬 接著，又緩緩送來了 ${addCount} 塊肉！`;
+                    for (let i = 0; i < addCount; i++) {
+                        let span = document.createElement('span');
+                        span.className = 'food-item';
+                        span.style.animationDelay = `${i * 0.4}s`;
+                        span.innerText = '🥩';
+                        visualStage.appendChild(span);
+                    }
+                    setTimeout(showOptions, 2000);
+                }, 2200);
+
+            } else {
+                let startCount = Math.floor(Math.random() * 4) + 4; 
+                let minusCount = Math.floor(Math.random() * (startCount - 1)) + 1;  
+                correctAnswer = startCount - minusCount;
+
+                narrator.innerText = `🎬 動畫：${selectedDinoName} 的草地上本來有 ${startCount} 塊肉...`;
+
+                let items = [];
+                for (let i = 0; i < startCount; i++) {
+                    let span = document.createElement('span');
+                    span.className = 'food-item';
+                    span.innerText = '🥩';
+                    visualStage.appendChild(span);
+                    items.push(span);
+                }
+
+                setTimeout(() => {
+                    narrator.innerText = `🎬 有小動物慢動作飛來，拿走了 ${minusCount} 塊肉！`;
+                    for (let i = 0; i < minusCount; i++) {
+                        let targetItem = items[startCount - 1 - i];
+                        if (targetItem) {
+                            targetItem.style.animationDelay = `${i * 0.6}s`;
+                            targetItem.classList.add('fly-out');
+                        }
+                    }
+                    setTimeout(showOptions, 2500);
+                }, 2500);
+            }
+        }
+
+        function showOptions() {
+            isAnsweringLocked = false;
+            feedback.innerText = `👀 動畫演完了！請幫 ${selectedDinoName} 數數看，現在總共剩下幾塊肉？`;
+            
+            let options = [correctAnswer];
+            while (options.length < 3) {
+                let offset = (Math.random() >= 0.5 ? 1 : -1) * (Math.floor(Math.random() * 2) + 1);
+                let wrongAns = correctAnswer + offset;
+                if (wrongAns >= 0 && wrongAns <= 10 && !options.includes(wrongAns)) {
+                    options.push(wrongAns);
+                }
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const optionsContainer = document.getElementById('dynamic-options-grid');
+            optionsContainer.innerHTML = "";
+            options.forEach(ans => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = `${ans} 塊`;
+                btn.onclick = () => checkAnswer(ans);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected) {
+            if (isAnsweringLocked) return;
+
+            if (selected === correctAnswer) {
+                isAnsweringLocked = true;
+                score += 10;
+                scoreSpan.innerText = score;
+                feedback.innerText = `🎉 太棒了！${selectedDinoName} 開心地跳舞！準備進入下一題...`;
+                playTone(600, 0.1);
+                setTimeout(() => playTone(800, 0.15), 100);
+
+                currentQuestion++;
+                setTimeout(nextScene, 1800);
+            } else {
+                feedback.innerText = "🤔 哎呀！再仔細想想，要不要重新數一次？";
+                playTone(200, 0.3);
+            }
+        }
+
+        function playTone(freq, duration) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+    </script>
+</body>
+</html>
